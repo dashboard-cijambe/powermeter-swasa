@@ -405,16 +405,29 @@
           </div>
 
           <div class="bg-slate-900/90 border border-slate-800/90 rounded-2xl p-5 shadow-xl flex-grow flex flex-col justify-between">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <p class="text-xs text-slate-400">
-                Monitoring gabungan parameter Tegangan (V), Arus (A), Daya (kW), dan Frekuensi (Hz)
-              </p>
-              <span id="chartPointCount" class="text-[11px] font-mono bg-slate-800/90 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700/70">
-                0 / 100 data
-              </span>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
+              <div>
+                <p class="text-xs text-slate-400">
+                  Monitoring gabungan parameter Tegangan (V), Arus (A), Daya (kW), dan Frekuensi (Hz)
+                </p>
+                <div id="swasaSeriesToggles" class="flex flex-wrap items-center gap-1.5 mt-2">
+                  <button type="button" data-ds="0" class="series-pill px-2.5 py-1 rounded-full text-[11px] font-semibold border border-sky-500/40 bg-sky-500/15 text-sky-300 transition cursor-pointer">● Tegangan (V)</button>
+                  <button type="button" data-ds="1" class="series-pill px-2.5 py-1 rounded-full text-[11px] font-semibold border border-amber-500/40 bg-amber-500/15 text-amber-300 transition cursor-pointer">● Arus (A)</button>
+                  <button type="button" data-ds="2" class="series-pill px-2.5 py-1 rounded-full text-[11px] font-semibold border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 transition cursor-pointer">● Daya (kW)</button>
+                  <button type="button" data-ds="3" class="series-pill px-2.5 py-1 rounded-full text-[11px] font-semibold border border-violet-500/40 bg-violet-500/15 text-violet-300 transition cursor-pointer">● Frekuensi (Hz)</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 self-start sm:self-center">
+                <button id="resetSwasaChartBtn" type="button" title="Bersihkan titik grafik" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition cursor-pointer">
+                  Reset Grafik
+                </button>
+                <span id="chartPointCount" class="text-[11px] font-mono bg-slate-800/90 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700/70">
+                  0 / 100 data
+                </span>
+              </div>
             </div>
 
-            <div class="relative w-full h-64 sm:h-72 lg:h-full min-h-[250px]">
+            <div class="relative w-full h-64 sm:h-72 lg:h-full min-h-[260px]">
               <canvas id="realtimeChart"></canvas>
             </div>
           </div>
@@ -748,7 +761,7 @@
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      showToast(`Berhasil mengekspor ${allLogs.length} baris data PT. SWASA ke CSV.`, 'success');
+      showToast(`Berhasil mengekspor ${allLogs.length} baris data ke CSV.`, 'success');
     });
 
     const deleteModal = document.getElementById('deleteModal');
@@ -781,12 +794,19 @@
     document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
       await clearDatabase();
       closeDeleteModal();
-      showToast('Seluruh data database PT. SWASA berhasil dihapus.', 'success');
+      showToast('Seluruh data di database berhasil dihapus.', 'success');
     });
 
-    // Grafik Garis Realtime (Max Persistence 100)
+    // Grafik Garis Realtime (Max Persistence 100) - Modern Gradient & Interactive
     const MAX_PERSISTENCE = 100;
     const ctxChart = document.getElementById('realtimeChart').getContext('2d');
+
+    function makeAreaGradient(ctx, topColor, bottomColor) {
+      const grad = ctx.createLinearGradient(0, 0, 0, 280);
+      grad.addColorStop(0, topColor);
+      grad.addColorStop(1, bottomColor);
+      return grad;
+    }
 
     const realtimeChart = new Chart(ctxChart, {
       type: 'line',
@@ -797,44 +817,61 @@
             label: 'Tegangan (V)',
             data: [],
             borderColor: '#38bdf8',
-            backgroundColor: 'rgba(56, 189, 248, 0.1)',
-            borderWidth: 2,
+            backgroundColor: makeAreaGradient(ctxChart, 'rgba(56, 189, 248, 0.28)', 'rgba(56, 189, 248, 0.0)'),
+            fill: true,
+            borderWidth: 2.2,
             pointRadius: 0,
-            pointHoverRadius: 4,
-            tension: 0.3,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#38bdf8',
+            pointHoverBorderColor: '#0f172a',
+            pointHoverBorderWidth: 2,
+            tension: 0.38,
             yAxisID: 'yVolt'
           },
           {
             label: 'Arus (A)',
             data: [],
             borderColor: '#fbbf24',
-            backgroundColor: 'rgba(251, 191, 36, 0.1)',
-            borderWidth: 2,
+            backgroundColor: makeAreaGradient(ctxChart, 'rgba(251, 191, 36, 0.22)', 'rgba(251, 191, 36, 0.0)'),
+            fill: true,
+            borderWidth: 2.2,
             pointRadius: 0,
-            pointHoverRadius: 4,
-            tension: 0.3,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#fbbf24',
+            pointHoverBorderColor: '#0f172a',
+            pointHoverBorderWidth: 2,
+            tension: 0.38,
             yAxisID: 'yMain'
           },
           {
             label: 'Daya (kW)',
             data: [],
             borderColor: '#34d399',
-            backgroundColor: 'rgba(52, 211, 153, 0.1)',
-            borderWidth: 2,
+            backgroundColor: makeAreaGradient(ctxChart, 'rgba(52, 211, 153, 0.25)', 'rgba(52, 211, 153, 0.0)'),
+            fill: true,
+            borderWidth: 2.4,
             pointRadius: 0,
-            pointHoverRadius: 4,
-            tension: 0.3,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#34d399',
+            pointHoverBorderColor: '#0f172a',
+            pointHoverBorderWidth: 2,
+            tension: 0.38,
             yAxisID: 'yMain'
           },
           {
             label: 'Frekuensi (Hz)',
             data: [],
             borderColor: '#a78bfa',
-            backgroundColor: 'rgba(167, 139, 250, 0.1)',
+            backgroundColor: 'rgba(167, 139, 250, 0.0)',
+            fill: false,
             borderWidth: 2,
+            borderDash: [4, 3],
             pointRadius: 0,
-            pointHoverRadius: 4,
-            tension: 0.3,
+            pointHoverRadius: 5,
+            pointHoverBackgroundColor: '#a78bfa',
+            pointHoverBorderColor: '#0f172a',
+            pointHoverBorderWidth: 2,
+            tension: 0.38,
             yAxisID: 'yMain'
           }
         ]
@@ -842,32 +879,30 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: { duration: 250 },
+        animation: { duration: 220 },
         interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: {
-            position: 'top',
-            labels: {
-              color: '#cbd5e1',
-              usePointStyle: true,
-              boxWidth: 8,
-              font: { family: 'Inter', size: 11 }
-            }
+            display: false
           },
           tooltip: {
-            backgroundColor: '#0f172a',
+            backgroundColor: 'rgba(15, 23, 42, 0.94)',
             titleColor: '#f8fafc',
-            bodyColor: '#cbd5e1',
-            borderColor: '#334155',
+            bodyColor: '#e2e8f0',
+            borderColor: 'rgba(148, 163, 184, 0.25)',
             borderWidth: 1,
-            padding: 10,
+            cornerRadius: 12,
+            padding: 12,
+            boxPadding: 5,
+            usePointStyle: true,
+            titleFont: { family: 'JetBrains Mono', size: 11, weight: 'bold' },
             bodyFont: { family: 'JetBrains Mono', size: 11 }
           }
         },
         scales: {
           x: {
             ticks: { color: '#64748b', maxTicksLimit: 8, font: { family: 'JetBrains Mono', size: 10 } },
-            grid: { color: 'rgba(51, 65, 85, 0.25)' }
+            grid: { color: 'rgba(51, 65, 85, 0.2)', drawBorder: false }
           },
           yVolt: {
             type: 'linear',
@@ -875,7 +910,7 @@
             position: 'left',
             title: { display: true, text: 'Volt (V)', color: '#38bdf8', font: { size: 10, weight: 'bold' } },
             ticks: { color: '#38bdf8', font: { family: 'JetBrains Mono', size: 10 } },
-            grid: { color: 'rgba(51, 65, 85, 0.25)' }
+            grid: { color: 'rgba(51, 65, 85, 0.2)', drawBorder: false }
           },
           yMain: {
             type: 'linear',
@@ -883,10 +918,28 @@
             position: 'right',
             title: { display: true, text: 'A / kW / Hz', color: '#94a3b8', font: { size: 10, weight: 'bold' } },
             ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono', size: 10 } },
-            grid: { drawOnChartArea: false }
+            grid: { drawOnChartArea: false, drawBorder: false }
           }
         }
       }
+    });
+
+    document.querySelectorAll('#swasaSeriesToggles .series-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-ds'), 10);
+        const visible = realtimeChart.isDatasetVisible(idx);
+        realtimeChart.setDatasetVisibility(idx, !visible);
+        btn.classList.toggle('opacity-40', visible);
+        realtimeChart.update();
+      });
+    });
+
+    document.getElementById('resetSwasaChartBtn').addEventListener('click', () => {
+      realtimeChart.data.labels = [];
+      realtimeChart.data.datasets.forEach(ds => { ds.data = []; });
+      realtimeChart.update();
+      document.getElementById('chartPointCount').textContent = `0 / ${MAX_PERSISTENCE} data`;
+      showToast('Titik grafik realtime direset.', 'info');
     });
 
     function pushChartData(timeLabel, volt, current, power, freq) {
@@ -1017,19 +1070,32 @@
       }
     }
 
+    function parseFlexibleFloat(val, regex) {
+      if (typeof val === 'number' && !isNaN(val)) return val;
+      if (typeof val === 'string') {
+        if (regex) {
+          const m = val.match(regex);
+          if (m && m[1]) return parseFloat(m[1]);
+        }
+        const cleaned = parseFloat(val.replace(/[^\d.-]/g, ''));
+        return isNaN(cleaned) ? 0.0 : cleaned;
+      }
+      return 0.0;
+    }
+
     function handleIncomingPayload(payloadStr) {
       try {
         const raw = JSON.parse(payloadStr);
         const data = raw.pm1 ? raw.pm1 : raw;
 
-        const v_ln_avg = parseFloat(data.v_ln_avg ?? data.volt ?? 0) || 0.0;
-        const v_ll_avg = parseFloat(data.v_ll_avg ?? data.volt_ll ?? v_ln_avg) || 0.0;
-        const freq     = parseFloat(data.frequency ?? data.freq ?? 0) || 0.0;
-        const pf       = parseFloat(data.pf ?? data.pf_total ?? 0) || 0.0;
-        const i_avg    = parseFloat(data.i_avg ?? data.current ?? 0) || 0.0;
-        const power    = parseFloat(data.ptot_kw ?? data.power ?? 0) || 0.0;
-        const kwh      = parseFloat(data.kwh ?? data.energy ?? 0) || 0.0;
-        const mwh      = parseFloat(data.mwh ?? (kwh / 1000.0)) || 0.0;
+        const v_ln_avg = parseFlexibleFloat(data.v_ln_avg ?? data.volt ?? data.panel_voltase_1p, /AVG:\s*([\d.]+)/i);
+        const v_ll_avg = parseFlexibleFloat(data.v_ll_avg ?? data.volt_ll ?? data.panel_voltase_3p, /AVG:\s*([\d.]+)/i) || v_ln_avg;
+        const freq     = parseFlexibleFloat(data.frequency ?? data.freq);
+        const pf       = parseFlexibleFloat(data.pf ?? data.pf_total ?? data.panel_pf, /TOT:\s*([\d.]+)/i);
+        const i_avg    = parseFlexibleFloat(data.i_avg ?? data.current ?? data.panel_arus, /AVG:\s*([\d.]+)/i);
+        const power    = parseFlexibleFloat(data.ptot_kw ?? data.power ?? data.panel_daya, /([\d.]+)\s*kW/i);
+        const kwh      = parseFlexibleFloat(data.kwh ?? data.energy);
+        const mwh      = parseFlexibleFloat(data.mwh) || (kwh / 1000.0);
 
         updateCardValue('val_ln_avg', v_ln_avg);
         updateCardValue('val_ll_avg', v_ll_avg);
