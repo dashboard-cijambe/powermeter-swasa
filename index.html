@@ -474,12 +474,13 @@
                 <th class="py-3.5 px-4 text-right">Arus (A)</th>
                 <th class="py-3.5 px-4 text-right">Daya (kW)</th>
                 <th class="py-3.5 px-4 text-right">Frekuensi (Hz)</th>
-                <th class="py-3.5 px-4 sm:px-6 text-right">Energi (kWh)</th>
+                <th class="py-3.5 px-4 text-right">Energi (kWh)</th>
+                <th class="py-3.5 px-4 sm:px-6 text-right">Energi (MWh)</th>
               </tr>
             </thead>
             <tbody id="dataloggerBody" class="divide-y divide-slate-800/60 text-xs sm:text-sm font-mono">
               <tr>
-                <td colspan="7" class="py-10 text-center font-sans text-slate-500">
+                <td colspan="8" class="py-10 text-center font-sans text-slate-500">
                   Belum ada data terekam. Menunggu data masuk dari broker...
                 </td>
               </tr>
@@ -681,7 +682,7 @@
         document.getElementById('paginationInfo').textContent = 'Menampilkan 0 - 0 dari 0 data';
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="py-10 text-center font-sans text-slate-500">
+            <td colspan="8" class="py-10 text-center font-sans text-slate-500">
               Belum ada data terekam. Menunggu data masuk dari broker...
             </td>
           </tr>
@@ -699,6 +700,8 @@
       tbody.innerHTML = pageItems.map((item, idx) => {
         const rowNumber = startIdx + idx + 1;
         const isLatest = (currentPage === 1 && idx === 0);
+        const energyKwh = Number(item.energy) || 0;
+        const energyMwh = item.energyMwh !== undefined ? Number(item.energyMwh) : (energyKwh / 1000);
         return `
           <tr class="hover:bg-slate-800/40 transition-colors ${isLatest ? 'bg-sky-500/5' : ''}">
             <td class="py-3 px-4 sm:px-6 text-slate-400">
@@ -710,7 +713,8 @@
             <td class="py-3 px-4 text-right text-amber-300 font-semibold">${Number(item.current).toFixed(2)}</td>
             <td class="py-3 px-4 text-right text-emerald-400 font-semibold">${Number(item.power).toFixed(2)}</td>
             <td class="py-3 px-4 text-right text-violet-300">${Number(item.frequency).toFixed(2)}</td>
-            <td class="py-3 px-4 sm:px-6 text-right text-cyan-300 font-semibold">${Number(item.energy).toFixed(2)}</td>
+            <td class="py-3 px-4 text-right text-cyan-300 font-semibold">${energyKwh.toFixed(2)}</td>
+            <td class="py-3 px-4 sm:px-6 text-right text-indigo-300 font-semibold">${energyMwh.toFixed(4)}</td>
           </tr>
         `;
       }).join('');
@@ -732,21 +736,21 @@
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      if (allLogs.length === 0) {
-        showToast('Tidak ada data untuk diekspor ke CSV.', 'error');
-        return;
-      }
-
-      const headers = ['No', 'Waktu & Tanggal', 'Tegangan (V)', 'Arus (A)', 'Daya (kW)', 'Frekuensi (Hz)', 'Energi (kWh)'];
-      const rows = allLogs.map((item, idx) => [
-        idx + 1,
-        `"${item.timestamp}"`,
-        Number(item.volt).toFixed(2),
-        Number(item.current).toFixed(2),
-        Number(item.power).toFixed(2),
-        Number(item.frequency).toFixed(2),
-        Number(item.energy).toFixed(2)
-      ]);
+      const headers = ['No', 'Waktu & Tanggal', 'Tegangan (V)', 'Arus (A)', 'Daya (kW)', 'Frekuensi (Hz)', 'Energi (kWh)', 'Energi (MWh)'];
+      const rows = allLogs.map((item, idx) => {
+        const energyKwh = Number(item.energy) || 0;
+        const energyMwh = item.energyMwh !== undefined ? Number(item.energyMwh) : (energyKwh / 1000);
+        return [
+          idx + 1,
+          `"${item.timestamp}"`,
+          Number(item.volt).toFixed(2),
+          Number(item.current).toFixed(2),
+          Number(item.power).toFixed(2),
+          Number(item.frequency).toFixed(2),
+          energyKwh.toFixed(2),
+          energyMwh.toFixed(4)
+        ];
+      });
 
       const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1119,7 +1123,8 @@
           current: Number(i_avg.toFixed(2)),
           power: Number(power.toFixed(2)),
           frequency: Number(freq.toFixed(2)),
-          energy: Number(kwh.toFixed(2))
+          energy: Number(kwh.toFixed(2)),
+          energyMwh: Number((kwh / 1000.0).toFixed(4))
         });
 
       } catch (err) {
